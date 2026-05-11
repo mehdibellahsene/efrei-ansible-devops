@@ -1,0 +1,20 @@
+---
+
+backup_root_dir: /var/backups/{{ app_name | default('app') }}
+backup_db_dir: "{{ backup_root_dir }}/db"
+backup_files_dir: "{{ backup_root_dir }}/files"
+backup_log_file: /var/log/{{ app_name | default('app') }}-backup.log
+backup_script_path: /usr/local/bin/{{ app_name | default('app') }}-backup.sh
+backup_keep_last: 7
+
+backup_db_name: "{{ app_db_name | default('appdb') }}"
+backup_db_user: "{{ app_db_user | default('appuser') }}"
+backup_db_password: "{{ app_db_password | default('changeme') }}"
+backup_db_host: "{{ app_db_host | default('127.0.0.1') }}"
+backup_db_port: "{{ app_db_port | default(5432) }}"
+
+backup_files_source: "{{ app_install_dir | default('/opt/app') }}"
+
+backup_cron_user: root
+backup_cron_hour: "3"
+backup_cron_minute: "30"

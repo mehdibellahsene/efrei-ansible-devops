@@ -1,0 +1,20 @@
+---
+
+galaxy_info:
+  author: efrei-devops-s8
+  description: Install Python runtime and system build dependencies
+  license: MIT
+  min_ansible_version: "2.14"
+  platforms:
+    - name: Ubuntu
+      versions:
+        - jammy
+        - noble
+    - name: Debian
+      versions:
+        - bookworm
+        - trixie
+  galaxy_tags:
+    - python
+    - runtime
+dependencies: []

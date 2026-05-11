@@ -1,0 +1,12 @@
+---
+
+runtime_python_version: "3"
+runtime_system_packages:
+  - "python{{ runtime_python_version }}"
+  - "python{{ runtime_python_version }}-pip"
+  - "python{{ runtime_python_version }}-venv"
+  - "python{{ runtime_python_version }}-dev"
+  - build-essential
+  - libpq-dev
+  - curl
+  - ca-certificates

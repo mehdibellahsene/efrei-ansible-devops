@@ -1,0 +1,21 @@
+---
+
+galaxy_info:
+  author: efrei-devops-s8
+  description: Install MailDev (development SMTP server) with an nginx vhost
+  license: MIT
+  min_ansible_version: "2.14"
+  platforms:
+    - name: Ubuntu
+      versions:
+        - jammy
+        - noble
+    - name: Debian
+      versions:
+        - bookworm
+        - trixie
+  galaxy_tags:
+    - mail
+    - smtp
+    - development
+dependencies: []

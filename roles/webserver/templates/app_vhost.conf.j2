@@ -1,0 +1,31 @@
+{{ ansible_managed | comment }}
+upstream {{ app_name | default('app') }}_backend {
+    server {{ webserver_app_upstream_host }}:{{ webserver_app_upstream_port }};
+    keepalive 16;
+}
+
+server {
+    listen {{ webserver_app_listen_port }};
+    server_name {{ webserver_app_server_name }};
+
+    client_max_body_size {{ webserver_app_client_max_body_size }};
+
+    access_log /var/log/nginx/{{ app_name | default('app') }}_access.log upstream_time;
+    error_log  /var/log/nginx/{{ app_name | default('app') }}_error.log warn;
+
+    location / {
+        proxy_pass http://{{ app_name | default('app') }}_backend;
+        proxy_http_version 1.1;
+        proxy_set_header Host              $host;
+        proxy_set_header X-Real-IP         $remote_addr;
+        proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout {{ webserver_app_proxy_read_timeout }};
+    }
+
+{% for loc in webserver_app_extra_locations %}
+    location {{ loc.path }} {
+{{ loc.config | indent(8, true) }}
+    }
+{% endfor %}
+}

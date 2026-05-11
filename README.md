@@ -1,104 +1,155 @@
-# TP DevOps - Ansible
+# TP DevOps S8 — Déploiement d'infrastructure avec Ansible
 
-Projet d'exemple pour la prise en main d'Ansible dans un contexte DevOps.
-Il illustre le déploiement automatisé d'une stack applicative (base de données, serveur API, reverse proxy Nginx) à l'aide de playbooks Ansible et de l'outil de test Molecule.
+Déploiement automatisé d'une stack applicative complète (Flask + PostgreSQL
++ Nginx) avec Ansible, testée en VM via Molecule, et **réellement exécutée
+sur WSL Ubuntu 24.04** (cible Linux+systemd).
 
-## Prérequis
+> 📄 **Rapport complet** : voir [`TP-REPORT.md`](./TP-REPORT.md)
+> 📂 **Preuves d'exécution** : voir [`logs/`](./logs/)
 
-Avant de commencer, assurez-vous d'avoir installé les outils suivants sur votre machine :
+---
 
-- [Python 3.12](https://www.python.org/download/)
-  ```bash
-  sudo apt-get install python3 python3-pip
-  sudo pip3 install virtualenv
-  ```
-- [VirtualBox](https://www.virtualbox.org/)
-- [Vagrant](https://www.vagrantup.com/)
+## Membres
 
-## Mise en place de l'environnement local
+- Mehdi Bellahsene — *à compléter*
 
-Ce projet utilise un environnement virtuel Python pour isoler les dépendances. Pour l'initialiser, exécutez depuis la racine du projet :
+---
+
+## Application déployée
+
+API Python minimaliste avec **Flask** + **gunicorn** qui expose :
+
+| Méthode | Chemin    | Description                                  |
+| ------- | --------- | -------------------------------------------- |
+| `GET`   | `/`       | Bannière (nom de l'app, env, version)        |
+| `GET`   | `/health` | Healthcheck (test BDD inclus)                |
+| `GET`   | `/items`  | Liste les items en base                      |
+| `POST`  | `/items`  | Crée un item (`{"name": "..."}`)             |
+
+Persistance dans **PostgreSQL** local (table `items`).
+Déployée dans `/opt/efrei-devops-tp2/` avec son virtualenv, exécutée
+comme service systemd `efrei-devops-tp2.service`.
+Nginx fait le reverse-proxy `:80` → `:8000`.
+
+---
+
+## Démarrage rapide
+
+### Option 1 — Déploiement local (WSL Ubuntu 24.04 ou Linux natif)
 
 ```bash
-source venv.sh
+# 1. Prérequis (une fois)
+sudo apt update
+sudo apt install -y ansible python3-pip python3-venv git curl
+
+# 2. Cloner / aller dans le projet
+cd efrei-ansible-devops
+
+# 3. Récupérer rôles et collections
+ansible-galaxy role install -r roles/requirements.yml -p .ansible/roles
+ansible-galaxy collection install -r collections/requirements.yml -p .ansible/collections
+
+# 4. Mot de passe vault (factice pour la démo locale)
+echo password > .devops_vault_pass.txt
+
+# 5. Test connectivité
+ansible -i hosts/hosts_local local -m ansible.builtin.ping
+
+# 6. Run du playbook
+ansible-playbook -i hosts/hosts_local playbook_install.yml
+
+# 7. Vérification fonctionnelle
+curl http://127.0.0.1/health
+curl -X POST -H 'Content-Type: application/json' \
+     -d '{"name":"hello"}' http://127.0.0.1/items
+curl http://127.0.0.1/items
 ```
 
-Cette commande crée l'environnement virtuel, l'active et installe toutes les dépendances Python nécessaires (Ansible, Molecule, etc.).
+### Option 2 — Tests Molecule (Ubuntu via Vagrant + VirtualBox)
 
-Des fonctions utilitaires sont ensuite disponibles dans le terminal :
-- `download_galaxy` — télécharge les rôles Ansible déclarés dans `roles/requirements.yml`
-- `rebuild_env` — recrée l'environnement virtuel from scratch
-- `deactivate` — quitte l'environnement virtuel
+```bash
+source venv.sh        # active le venv Python du projet
+molecule test         # create + converge + idempotence + verify + destroy
+```
 
-## Développement et tests avec Molecule
+Détails sur Molecule : voir section 9 du [`TP-REPORT.md`](./TP-REPORT.md)
+(architecture du scénario, 5 phases, 20 tests testinfra, intégration vault).
 
-Ce projet intègre [Molecule](https://molecule.readthedocs.io/en/stable/) pour tester les rôles Ansible dans des machines virtuelles éphémères.
-
-| Commande | Description |
-|---|---|
-| `molecule converge` | Crée la VM de test et applique les playbooks |
-| `molecule login` | Se connecte en SSH à la machine de test |
-| `molecule verify` | Exécute les tests de vérification |
-| `molecule test` | Lance le cycle de test complet (create → converge → verify → destroy) |
-
-> Avant tout commit, vérifiez que tous les tests passent avec `molecule test`.
+---
 
 ## Structure du projet
 
 ```
-.
-├── hosts/              # Inventaires (machines cibles)
-│   └── hosts_dev       # Inventaire de développement (utilisé par Molecule)
-├── group_vars/         # Variables par groupe d'hôtes
-│   ├── all.yml
-│   ├── api.yml
-│   └── database.yml
-├── roles/              # Rôles Ansible locaux
-│   └── requirements.yml
-├── molecule/           # Configuration des tests Molecule
-├── playbook_install.yml # Playbook principal de déploiement
-└── venv.sh             # Script d'initialisation de l'environnement
+efrei-ansible-devops/
+├── ansible.cfg
+├── playbook_install.yml          # Playbook principal (5 plays)
+├── hosts/
+│   ├── hosts_local               # ★ Déploiement local (WSL/Linux natif)
+│   ├── hosts_dev                 # Inventaire Molecule
+│   ├── hosts_staging             # Bonus multi-env
+│   └── hosts_prod                # Bonus multi-env
+├── group_vars/
+│   ├── all.yml | api.yml | database.yml
+│   ├── local/vars.yml            # ★ Env local
+│   └── {devops_dev,staging,production}/{vars,vault}.yml
+├── roles/
+│   ├── requirements.yml          # geerlingguy.{nginx,postgresql}
+│   ├── runtime/                  # Python + libs système
+│   ├── app/                      # App Flask + systemd
+│   ├── webserver/                # Vhost nginx (template Jinja2)
+│   ├── database/                 # PostgreSQL + DB + user
+│   ├── maildev/                  # BONUS — SMTP de dev
+│   └── backup/                   # BONUS — pg_dump + tar + cron
+├── molecule/default/             # Tests Molecule (testinfra)
+└── logs/                         # ★ Preuves de l'exécution réelle
 ```
 
-## Déploiement
+---
 
-### 1. Activer l'environnement virtuel
+## Bonus implémentés
+
+- ✅ **Ansible Vault** — `group_vars/<env>/vault.yml` chiffrés
+- ✅ **Multi-environnements** — `dev`, `staging`, `production`, `local`
+- ✅ **MailDev** — SMTP `:1025` + interface web `:1080` + vhost nginx `:8081`
+- ✅ **Backup** — `pg_dump` + `tar.gz` + rotation + cron
+- ❌ Certbot (pas de domaine public)
+- ❌ Postfix (remplacé par MailDev)
+
+---
+
+## Résultat de la dernière exécution
+
+| Métrique                    | Valeur                                            |
+| --------------------------- | ------------------------------------------------- |
+| Cible                       | WSL Ubuntu 24.04 (noble), systemd activé          |
+| Plays exécutés              | 5 (database, app, nginx, maildev, backup)         |
+| Tâches OK                   | 73                                                |
+| Failed                      | 0                                                 |
+| Idempotence (re-run)        | `changed=1` (init schema, attendu)                |
+| Services systemd actifs     | postgresql, nginx, efrei-devops-tp2, maildev (4/4)|
+| API HTTP via nginx          | `GET /`, `/health`, `/items`, `POST /items` → 200 |
+| BDD persistée               | Table `items` avec données via l'API              |
+
+Détails complets : [`TP-REPORT.md`](./TP-REPORT.md) — section 6.
+
+---
+
+## Qualité de code
 
 ```bash
-source venv.sh
+ansible-lint -c .ansible-lint.yml
+flake8 -v
 ```
 
-### 2. Télécharger les rôles Galaxy
-
-```bash
-download_galaxy
-```
-
-### 3. Configurer le vault Ansible
-
-Certaines variables sont chiffrées avec [Ansible Vault](https://docs.ansible.com/ansible/latest/user_guide/vault.html).
-Créez un fichier `.devops_vault_pass.txt` à la racine du projet contenant le mot de passe du vault.
-
-Pour ce projet d'exemple, le mot de passe est : `password`
-
-> **Attention :** Ne poussez jamais ce fichier sur un dépôt distant. Ajoutez-le à votre `.gitignore`.
-
-### 4. Lancer le playbook
-
-Voici la commande pour lancer le playbook si une vrai machine est configuré (ce qui n'est pas le cas pour ce TP).
-```bash
-ansible-playbook -i hosts/hosts_dev -u devops playbook_install.yml
-```
+---
 
 ## Gestion des vaults
 
 ```bash
-# Créer un nouveau vault
-ansible-vault create group_vars/devops_dev/vault.yml
-
-# Editer un vault existant
-ansible-vault edit group_vars/devops_dev/vault.yml
-
-# Consulter un vault
 ansible-vault view group_vars/devops_dev/vault.yml
+ansible-vault edit group_vars/staging/vault.yml
+ansible-vault rekey group_vars/production/vault.yml
 ```
+
+> ⚠️ `.vault_pass` et `.devops_vault_pass.txt` sont dans `.gitignore` —
+> ils ne doivent **jamais** être commités.

@@ -1,3 +1,18 @@
 ---
 
-# Configuration dédiée au groupe de l'API
+# Configuration dédiée au groupe de l'API (rôle app)
+
+app_name: efrei-devops-tp2
+app_user: appuser
+app_group: appuser
+app_install_dir: "/opt/{{ app_name }}"
+app_listen_host: "127.0.0.1"
+app_listen_port: 8000
+app_workers: 2
+
+# Connexion à la base — surchargée par environnement
+app_db_host: "127.0.0.1"
+app_db_port: 5432
+app_db_name: "{{ database_name }}"
+app_db_user: "{{ database_user }}"
+app_db_password: "{{ vault_database_password }}"

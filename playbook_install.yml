@@ -1,15 +1,40 @@
 ---
 
-- name: Installation de la base de données mysql
+- name: Provision database server
   hosts: database
   become: true
+  roles:
+    - role: database
+      tags: [database]
 
-- name: Install applicative server
+- name: Provision application server
   hosts: api
   become: true
+  roles:
+    - role: runtime
+      tags: [runtime]
+    - role: app
+      tags: [app]
 
-- name: Installation de nginx
+- name: Provision web server
   hosts: nginx
   become: true
   roles:
-    - { role: geerlingguy.nginx, tags: [ "nginx" ] }
+    - role: geerlingguy.nginx
+      tags: [nginx]
+    - role: webserver
+      tags: [nginx, vhost]
+
+- name: Provision development mail server (bonus)
+  hosts: maildev
+  become: true
+  roles:
+    - role: maildev
+      tags: [maildev, bonus]
+
+- name: Schedule backups (bonus)
+  hosts: backup
+  become: true
+  roles:
+    - role: backup
+      tags: [backup, bonus]

@@ -1,0 +1,19 @@
+---
+
+# Variables pour l'environnement "local" (WSL Ubuntu / déploiement direct)
+# Toute la stack vit sur la même machine.
+
+app_environment: local
+
+# BDD locale
+app_db_host: "127.0.0.1"
+database_listen_addresses: "127.0.0.1"
+
+# Mot de passe BDD en clair pour la démo locale (en prod : vault)
+vault_database_password: "changeme-local"
+
+# Vhost nginx : on accepte tout nom de domaine
+webserver_app_server_name: "_"
+webserver_app_listen_port: 80
+
+backup_keep_last: 3

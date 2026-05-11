@@ -1,0 +1,10 @@
+---
+
+- name: Render application reverse-proxy vhost
+  ansible.builtin.template:
+    src: app_vhost.conf.j2
+    dest: "{{ webserver_app_vhost_path }}"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: app vhost changed

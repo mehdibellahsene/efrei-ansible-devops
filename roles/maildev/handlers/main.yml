@@ -1,0 +1,19 @@
+---
+
+- name: Reload systemd for maildev
+  ansible.builtin.systemd:
+    daemon_reload: true
+  listen: maildev changed
+
+- name: Restart maildev
+  ansible.builtin.systemd:
+    name: maildev
+    state: restarted
+    enabled: true
+  listen: maildev changed
+
+- name: Reload nginx for maildev
+  ansible.builtin.systemd:
+    name: nginx
+    state: reloaded
+  listen: maildev vhost changed

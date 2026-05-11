@@ -1,0 +1,295 @@
+
+PLAY [Provision database server] ***********************************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [localhost]
+
+TASK [database : Install PostgreSQL client tooling for Ansible modules] ********
+ok: [localhost]
+
+TASK [Include geerlingguy.postgresql role] *************************************
+
+TASK [geerlingguy.postgresql : include_tasks] **********************************
+included: /opt/efrei-tp/.ansible/roles/geerlingguy.postgresql/tasks/variables.yml for localhost
+
+TASK [geerlingguy.postgresql : Include OS-specific variables (Debian).] ********
+ok: [localhost]
+
+TASK [geerlingguy.postgresql : Include OS-specific variables (RedHat).] ********
+skipping: [localhost]
+
+TASK [geerlingguy.postgresql : Include OS-specific variables (Amazon).] ********
+skipping: [localhost]
+
+TASK [geerlingguy.postgresql : Include OS-specific variables (Fedora).] ********
+skipping: [localhost]
+
+TASK [geerlingguy.postgresql : Define postgresql_packages.] ********************
+ok: [localhost]
+
+TASK [geerlingguy.postgresql : Define postgresql_version.] *********************
+ok: [localhost]
+
+TASK [geerlingguy.postgresql : Define postgresql_daemon.] **********************
+ok: [localhost]
+
+TASK [geerlingguy.postgresql : Define postgresql_data_dir.] ********************
+ok: [localhost]
+
+TASK [geerlingguy.postgresql : Define postgresql_bin_path.] ********************
+ok: [localhost]
+
+TASK [geerlingguy.postgresql : Define postgresql_config_path.] *****************
+ok: [localhost]
+
+TASK [geerlingguy.postgresql : Define postgresql_unix_socket_directories_mode.] ***
+ok: [localhost]
+
+TASK [geerlingguy.postgresql : Define postgresql_log_dir.] *********************
+ok: [localhost]
+
+TASK [geerlingguy.postgresql : Define postgresql_effective_log_dir, if postgresql_log_dir is absolute] ***
+skipping: [localhost]
+
+TASK [geerlingguy.postgresql : Define postgresql_effective_log_dir, if postgresql_log_dir is relative] ***
+ok: [localhost]
+
+TASK [geerlingguy.postgresql : include_tasks] **********************************
+skipping: [localhost]
+
+TASK [geerlingguy.postgresql : include_tasks] **********************************
+included: /opt/efrei-tp/.ansible/roles/geerlingguy.postgresql/tasks/setup-Debian.yml for localhost
+
+TASK [geerlingguy.postgresql : Ensure PostgreSQL Python libraries are installed.] ***
+ok: [localhost]
+
+TASK [geerlingguy.postgresql : Ensure PostgreSQL packages are installed.] ******
+ok: [localhost]
+
+TASK [geerlingguy.postgresql : Ensure all configured locales are present.] *****
+ok: [localhost] => (item=en_US.UTF-8)
+
+TASK [geerlingguy.postgresql : Force-restart PostgreSQL after new locales are generated.] ***
+skipping: [localhost]
+
+TASK [geerlingguy.postgresql : include_tasks] **********************************
+skipping: [localhost]
+
+TASK [geerlingguy.postgresql : include_tasks] **********************************
+included: /opt/efrei-tp/.ansible/roles/geerlingguy.postgresql/tasks/initialize.yml for localhost
+
+TASK [geerlingguy.postgresql : Set PostgreSQL environment variables.] **********
+ok: [localhost]
+
+TASK [geerlingguy.postgresql : Ensure PostgreSQL data directory exists.] *******
+ok: [localhost]
+
+TASK [geerlingguy.postgresql : Check if PostgreSQL database is initialized.] ***
+ok: [localhost]
+
+TASK [geerlingguy.postgresql : Ensure PostgreSQL database is initialized.] *****
+skipping: [localhost]
+
+TASK [geerlingguy.postgresql : Ensure PostgreSQL log directory exists.] ********
+ok: [localhost]
+
+TASK [geerlingguy.postgresql : include_tasks] **********************************
+included: /opt/efrei-tp/.ansible/roles/geerlingguy.postgresql/tasks/configure.yml for localhost
+
+TASK [geerlingguy.postgresql : Configure global settings.] *********************
+ok: [localhost] => (item={'option': 'listen_addresses', 'value': '127.0.0.1'})
+ok: [localhost] => (item={'option': 'port', 'value': 5432})
+ok: [localhost] => (item={'option': 'log_directory', 'value': 'log'})
+ok: [localhost] => (item={'option': 'unix_socket_directories', 'value': '/var/run/postgresql'})
+
+TASK [geerlingguy.postgresql : Configure host based authentication (if entries are configured).] ***
+ok: [localhost]
+
+TASK [geerlingguy.postgresql : Ensure PostgreSQL unix socket dirs exist.] ******
+ok: [localhost] => (item=/var/run/postgresql)
+
+TASK [geerlingguy.postgresql : Ensure PostgreSQL is started and enabled on boot.] ***
+ok: [localhost]
+
+TASK [geerlingguy.postgresql : Ensure PostgreSQL users are present.] ***********
+ok: [localhost] => (item=None)
+ok: [localhost]
+
+TASK [geerlingguy.postgresql : Ensure PostgreSQL databases are present.] *******
+ok: [localhost] => (item={'name': 'appdb', 'owner': 'appuser'})
+
+TASK [geerlingguy.postgresql : Ensure PostgreSQL users are configured correctly.] ***
+ok: [localhost] => (item=None)
+ok: [localhost]
+
+PLAY [Provision application server] ********************************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [localhost]
+
+TASK [runtime : Update apt cache] **********************************************
+ok: [localhost]
+
+TASK [runtime : Install runtime system packages] *******************************
+ok: [localhost]
+
+TASK [runtime : Update apt cache] **********************************************
+ok: [localhost]
+
+TASK [runtime : Install runtime system packages] *******************************
+ok: [localhost]
+
+TASK [app : Ensure application group exists] ***********************************
+ok: [localhost]
+
+TASK [app : Ensure application user exists] ************************************
+ok: [localhost]
+
+TASK [app : Ensure application directory exists] *******************************
+ok: [localhost]
+
+TASK [app : Copy application source] *******************************************
+ok: [localhost] => (item=app.py)
+ok: [localhost] => (item=init_db.py)
+ok: [localhost] => (item=requirements.txt)
+
+TASK [app : Create Python virtualenv with project dependencies] ****************
+ok: [localhost]
+
+TASK [app : Render application environment file] *******************************
+ok: [localhost]
+
+TASK [app : Render systemd unit] ***********************************************
+ok: [localhost]
+
+TASK [app : Initialize database schema] ****************************************
+changed: [localhost]
+
+TASK [app : Flush handlers to apply config before enabling] ********************
+
+TASK [app : Ensure application service is started and enabled] *****************
+ok: [localhost]
+
+PLAY [Provision web server] ****************************************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [localhost]
+
+TASK [geerlingguy.nginx : Include OS-specific variables.] **********************
+ok: [localhost]
+
+TASK [geerlingguy.nginx : Define nginx_user.] **********************************
+ok: [localhost]
+
+TASK [geerlingguy.nginx : include_tasks] ***************************************
+skipping: [localhost]
+
+TASK [geerlingguy.nginx : include_tasks] ***************************************
+included: /opt/efrei-tp/.ansible/roles/geerlingguy.nginx/tasks/setup-Ubuntu.yml for localhost
+
+TASK [geerlingguy.nginx : Ensure dirmngr is installed (gnupg dependency).] *****
+ok: [localhost]
+
+TASK [geerlingguy.nginx : Add PPA for Nginx (if configured).] ******************
+skipping: [localhost]
+
+TASK [geerlingguy.nginx : Ensure nginx will reinstall if the PPA was just added.] ***
+skipping: [localhost]
+
+TASK [geerlingguy.nginx : include_tasks] ***************************************
+included: /opt/efrei-tp/.ansible/roles/geerlingguy.nginx/tasks/setup-Debian.yml for localhost
+
+TASK [geerlingguy.nginx : Update apt cache.] ***********************************
+ok: [localhost]
+
+TASK [geerlingguy.nginx : Ensure nginx is installed.] **************************
+ok: [localhost]
+
+TASK [geerlingguy.nginx : include_tasks] ***************************************
+skipping: [localhost]
+
+TASK [geerlingguy.nginx : include_tasks] ***************************************
+skipping: [localhost]
+
+TASK [geerlingguy.nginx : include_tasks] ***************************************
+skipping: [localhost]
+
+TASK [geerlingguy.nginx : include_tasks] ***************************************
+skipping: [localhost]
+
+TASK [geerlingguy.nginx : Remove default nginx vhost config file (if configured).] ***
+ok: [localhost]
+
+TASK [geerlingguy.nginx : Ensure nginx_vhost_path exists.] *********************
+ok: [localhost]
+
+TASK [geerlingguy.nginx : Add managed vhost config files.] *********************
+ok: [localhost] => (item={'listen': '8080', 'server_name': 'localhost', 'extra_parameters': 'location /nginx_status {\n    stub_status on;\n    access_log off;\n    allow 127.0.0.1;\n    deny all;\n}\n'})
+
+TASK [geerlingguy.nginx : Remove managed vhost config files.] ******************
+skipping: [localhost] => (item={'listen': '8080', 'server_name': 'localhost', 'extra_parameters': 'location /nginx_status {\n    stub_status on;\n    access_log off;\n    allow 127.0.0.1;\n    deny all;\n}\n'}) 
+skipping: [localhost]
+
+TASK [geerlingguy.nginx : Remove legacy vhosts.conf file.] *********************
+ok: [localhost]
+
+TASK [geerlingguy.nginx : Copy nginx configuration in place.] ******************
+ok: [localhost]
+
+TASK [geerlingguy.nginx : Ensure nginx service is running as configured.] ******
+ok: [localhost]
+
+TASK [webserver : Render application reverse-proxy vhost] **********************
+ok: [localhost]
+
+PLAY [Provision development mail server (bonus)] *******************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [localhost]
+
+TASK [maildev : Install Node.js and npm] ***************************************
+ok: [localhost]
+
+TASK [maildev : Ensure maildev group exists] ***********************************
+ok: [localhost]
+
+TASK [maildev : Ensure maildev user exists] ************************************
+ok: [localhost]
+
+TASK [maildev : Ensure maildev install dir exists] *****************************
+ok: [localhost]
+
+TASK [maildev : Install maildev package locally] *******************************
+ok: [localhost]
+
+TASK [maildev : Render maildev systemd unit] ***********************************
+ok: [localhost]
+
+TASK [maildev : Render maildev nginx vhost] ************************************
+ok: [localhost]
+
+TASK [maildev : Ensure maildev service is started and enabled] *****************
+ok: [localhost]
+
+PLAY [Schedule backups (bonus)] ************************************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [localhost]
+
+TASK [backup : Ensure pg_dump tooling is installed] ****************************
+ok: [localhost]
+
+TASK [backup : Ensure backup directories exist] ********************************
+ok: [localhost] => (item=/var/backups/efrei-devops-tp2)
+ok: [localhost] => (item=/var/backups/efrei-devops-tp2/db)
+ok: [localhost] => (item=/var/backups/efrei-devops-tp2/files)
+
+TASK [backup : Render backup script] *******************************************
+changed: [localhost]
+
+TASK [backup : Schedule backup via cron] ***************************************
+changed: [localhost]
+
+PLAY RECAP *********************************************************************
+localhost                  : ok=73   changed=3    unreachable=0    failed=0    skipped=16   rescued=0    ignored=0   
+

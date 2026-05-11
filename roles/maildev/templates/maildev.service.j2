@@ -1,0 +1,19 @@
+{{ ansible_managed | comment }}
+[Unit]
+Description=MailDev SMTP server (development)
+After=network.target
+
+[Service]
+Type=simple
+User={{ maildev_user }}
+Group={{ maildev_group }}
+WorkingDirectory={{ maildev_install_dir }}
+ExecStart=/usr/bin/npx maildev \
+  --smtp {{ maildev_smtp_port }} \
+  --web {{ maildev_web_port }} \
+  --ip {{ maildev_web_listen }}
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

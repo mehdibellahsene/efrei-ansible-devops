@@ -1,0 +1,20 @@
+---
+
+galaxy_info:
+  author: efrei-devops-s8
+  description: Add an nginx reverse-proxy vhost for the application
+  license: MIT
+  min_ansible_version: "2.14"
+  platforms:
+    - name: Ubuntu
+      versions:
+        - jammy
+        - noble
+    - name: Debian
+      versions:
+        - bookworm
+        - trixie
+  galaxy_tags:
+    - nginx
+    - webserver
+dependencies: []

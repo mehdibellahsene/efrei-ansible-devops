@@ -22,10 +22,6 @@ nginx_extra_http_options: |
   types_hash_max_size 2048;
   proxy_pass_header X-Accel-Expires;
   expires -1;
-  server {
-    listen  80 default_server;
-    return 444;
-  }
 
 nginx_vhosts_base:
   - listen: "8080"
@@ -38,4 +34,12 @@ nginx_vhosts_base:
           deny all;
       }
 
+# Le vhost applicatif est généré par le rôle webserver dans /etc/nginx/conf.d/,
+# que geerlingguy.nginx inclut nativement.
 nginx_vhosts: "{{ nginx_vhosts_base }}"
+
+# Variables du rôle webserver (template Jinja2 du vhost de l'API)
+webserver_app_listen_port: 80
+webserver_app_server_name: "_"
+webserver_app_upstream_host: "{{ app_listen_host }}"
+webserver_app_upstream_port: "{{ app_listen_port }}"

@@ -1,0 +1,63 @@
+---
+
+- name: Install Node.js and npm
+  ansible.builtin.apt:
+    name: "{{ maildev_nodejs_packages }}"
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Ensure maildev group exists
+  ansible.builtin.group:
+    name: "{{ maildev_group }}"
+    system: true
+
+- name: Ensure maildev user exists
+  ansible.builtin.user:
+    name: "{{ maildev_user }}"
+    group: "{{ maildev_group }}"
+    system: true
+    shell: /usr/sbin/nologin
+    home: "{{ maildev_install_dir }}"
+    create_home: false
+
+- name: Ensure maildev install dir exists
+  ansible.builtin.file:
+    path: "{{ maildev_install_dir }}"
+    state: directory
+    owner: "{{ maildev_user }}"
+    group: "{{ maildev_group }}"
+    mode: "0755"
+
+- name: Install maildev package locally
+  community.general.npm:
+    name: maildev
+    path: "{{ maildev_install_dir }}"
+    state: present
+  become_user: "{{ maildev_user }}"
+  notify: maildev changed
+
+- name: Render maildev systemd unit
+  ansible.builtin.template:
+    src: maildev.service.j2
+    dest: "{{ maildev_systemd_unit }}"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: maildev changed
+
+- name: Render maildev nginx vhost
+  ansible.builtin.template:
+    src: maildev_vhost.conf.j2
+    dest: "{{ maildev_nginx_vhost_path }}"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: maildev vhost changed
+
+- name: Ensure maildev service is started and enabled
+  ansible.builtin.systemd:
+    name: maildev
+    state: started
+    enabled: true
+    daemon_reload: true

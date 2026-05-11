@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+{{ ansible_managed | comment }}
+set -euo pipefail
+
+TIMESTAMP="$(date -u +%Y%m%dT%H%M%SZ)"
+DB_DIR="{{ backup_db_dir }}"
+FILES_DIR="{{ backup_files_dir }}"
+KEEP={{ backup_keep_last }}
+LOG="{{ backup_log_file }}"
+
+mkdir -p "${DB_DIR}" "${FILES_DIR}"
+
+echo "[${TIMESTAMP}] backup start" >> "${LOG}"
+
+# Database dump
+export PGPASSWORD='{{ backup_db_password }}'
+pg_dump \
+  --host '{{ backup_db_host }}' \
+  --port '{{ backup_db_port }}' \
+  --username '{{ backup_db_user }}' \
+  --format=custom \
+  --file "${DB_DIR}/{{ backup_db_name }}-${TIMESTAMP}.dump" \
+  '{{ backup_db_name }}'
+unset PGPASSWORD
+
+# Files archive
+tar -czf "${FILES_DIR}/files-${TIMESTAMP}.tar.gz" \
+  --exclude='venv' \
+  --exclude='__pycache__' \
+  -C "$(dirname '{{ backup_files_source }}')" "$(basename '{{ backup_files_source }}')"
+
+# Rotation: keep the N newest files in each dir
+for dir in "${DB_DIR}" "${FILES_DIR}"; do
+  ls -1t "${dir}" | tail -n +"$((KEEP + 1))" | while IFS= read -r old; do
+    rm -f -- "${dir}/${old}"
+  done
+done
+
+echo "[${TIMESTAMP}] backup ok" >> "${LOG}"

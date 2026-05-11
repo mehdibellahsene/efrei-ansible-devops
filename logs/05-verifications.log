@@ -1,0 +1,169 @@
+############################################################
+# 1. SERVICES SYSTEMD
+############################################################
+postgresql:               active
+nginx:                    active
+efrei-devops-tp2:         active
+maildev:                  active
+
+############################################################
+# 2. PORTS EN ECOUTE
+############################################################
+LISTEN 0      200         127.0.0.1:5432       0.0.0.0:*    users:(("postgres",pid=272,fd=6))                                                                                              
+LISTEN 0      2048        127.0.0.1:8000       0.0.0.0:*    users:(("gunicorn",pid=631,fd=5),("gunicorn",pid=627,fd=5),("gunicorn",pid=601,fd=5))                                          
+LISTEN 0      511              [::]:8080          [::]:*    users:(("nginx",pid=238,fd=12),("nginx",pid=230,fd=12),("nginx",pid=228,fd=12),("nginx",pid=227,fd=12),("nginx",pid=225,fd=12))
+LISTEN 0      511           0.0.0.0:80         0.0.0.0:*    users:(("nginx",pid=238,fd=9),("nginx",pid=230,fd=9),("nginx",pid=228,fd=9),("nginx",pid=227,fd=9),("nginx",pid=225,fd=9))     
+LISTEN 0      511           0.0.0.0:8080       0.0.0.0:*    users:(("nginx",pid=238,fd=11),("nginx",pid=230,fd=11),("nginx",pid=228,fd=11),("nginx",pid=227,fd=11),("nginx",pid=225,fd=11))
+LISTEN 0      511           0.0.0.0:8081       0.0.0.0:*    users:(("nginx",pid=238,fd=10),("nginx",pid=230,fd=10),("nginx",pid=228,fd=10),("nginx",pid=227,fd=10),("nginx",pid=225,fd=10))
+LISTEN 0      511         127.0.0.1:1025       0.0.0.0:*    users:(("node",pid=448,fd=25))                                                                                                 
+LISTEN 0      511         127.0.0.1:1080       0.0.0.0:*    users:(("node",pid=448,fd=24))                                                                                                 
+
+############################################################
+# 3. CURL - API derriere nginx (port 80)
+############################################################
+--- GET / ---
+{"app":"efrei-devops-tp2","env":"local","version":"1.0.0"}
+
+--- GET /health ---
+{"db":"up","status":"ok"}
+
+--- POST /items {"name":"hello-wsl"} ---
+{"id":1,"name":"hello-wsl"}
+
+--- POST /items {"name":"second"} ---
+{"id":2,"name":"second"}
+
+--- GET /items ---
+[{"id":1,"name":"hello-wsl"},{"id":2,"name":"second"}]
+
+--- Headers nginx ---
+HTTP/1.1 200 OK
+Server: nginx
+Date: Mon, 11 May 2026 13:35:38 GMT
+Content-Type: application/json
+Content-Length: 59
+
+############################################################
+# 4. POSTGRESQL
+############################################################
+Base appdb:
+appdb
+Table items:
+items
+Contenu items:
+ id |   name    |         created_at         
+----+-----------+----------------------------
+  1 | hello-wsl | 2026-05-11 15:35:38.624085
+  2 | second    | 2026-05-11 15:35:38.65186
+(2 rows)
+
+
+############################################################
+# 5. FICHIERS DEPLOYES
+############################################################
+total 32
+drwxr-xr-x 5 appuser appuser 4096 May 11 15:29 .
+drwxr-xr-x 6 root    root    4096 May 11 15:31 ..
+drwxrwxr-x 3 appuser appuser 4096 May 11 15:29 .cache
+drwxr-xr-x 2 root    root    4096 May 11 15:29 __pycache__
+-rw-r--r-- 1 appuser appuser 2181 May 11 15:29 app.py
+-rw-r--r-- 1 appuser appuser  160 May 11 15:29 init_db.py
+-rw-r--r-- 1 appuser appuser   53 May 11 15:29 requirements.txt
+drwxrwxr-x 5 appuser appuser 4096 May 11 15:29 venv
+--- env file ---
+#
+# Ansible managed
+#
+APP_ENV=local
+APP_HOST=127.0.0.1
+APP_PORT=8000
+DB_HOST=127.0.0.1
+DB_PORT=5432
+DB_NAME=appdb
+DB_USER=appuser
+DB_PASSWORD=changeme-local
+--- vhost nginx ---
+#
+# Ansible managed
+#
+upstream efrei-devops-tp2_backend {
+    server 127.0.0.1:8000;
+    keepalive 16;
+}
+
+server {
+    listen 80;
+    server_name _;
+
+    client_max_body_size 10m;
+
+    access_log /var/log/nginx/efrei-devops-tp2_access.log upstream_time;
+    error_log  /var/log/nginx/efrei-devops-tp2_error.log warn;
+
+    location / {
+        proxy_pass http://efrei-devops-tp2_backend;
+        proxy_http_version 1.1;
+        proxy_set_header Host              $host;
+        proxy_set_header X-Real-IP         $remote_addr;
+        proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 60s;
+    }
+
+}
+--- systemd unit ---
+#
+# Ansible managed
+#
+[Unit]
+Description=efrei-devops-tp2 Flask API
+After=network.target postgresql.service
+Wants=postgresql.service
+
+[Service]
+Type=simple
+User=appuser
+Group=appuser
+WorkingDirectory=/opt/efrei-devops-tp2
+EnvironmentFile=/etc/efrei-devops-tp2.env
+ExecStart=/opt/efrei-devops-tp2/venv/bin/gunicorn \
+  --workers 2 \
+  --bind 127.0.0.1:8000 \
+  --access-logfile - \
+  --error-logfile - \
+  app:app
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+
+############################################################
+# 6. BACKUP
+############################################################
+--- Cron entry ---
+#Ansible: efrei-devops-tp2 daily backup
+30 3 * * * /usr/local/bin/efrei-devops-tp2-backup.sh
+--- Backup script ---
+-rwxr-x--- 1 root root 996 May 11 15:33 /usr/local/bin/efrei-devops-tp2-backup.sh
+--- Test execution manuelle ---
+--- Artefacts DB ---
+total 12
+drwxr-x--- 2 root root 4096 May 11 15:35 .
+drwxr-x--- 4 root root 4096 May 11 15:31 ..
+-rw-r--r-- 1 root root 2760 May 11 15:35 appdb-20260511T133538Z.dump
+--- Artefacts fichiers ---
+total 4060
+drwxr-x--- 2 root root    4096 May 11 15:35 .
+drwxr-x--- 4 root root    4096 May 11 15:31 ..
+-rw-r--r-- 1 root root 4149145 May 11 15:35 files-20260511T133538Z.tar.gz
+
+############################################################
+# 7. MAILDEV (bonus)
+############################################################
+LISTEN 0      511         127.0.0.1:1080       0.0.0.0:*    users:(("node",pid=448,fd=24))                                                                                                 
+LISTEN 0      511         127.0.0.1:1025       0.0.0.0:*    users:(("node",pid=448,fd=25))                                                                                                 
+--- Interface web maildev via vhost nginx (port 8081) ---
+HTTP/1.1 200 OK
+Server: nginx
+Date: Mon, 11 May 2026 13:35:39 GMT

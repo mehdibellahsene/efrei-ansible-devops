@@ -1,0 +1,25 @@
+##################################################################################################################
+# HOSTS Staging
+##################################################################################################################
+
+[staging:children]
+api
+nginx
+database
+maildev
+backup
+
+[api]
+staging-app-1
+
+[nginx]
+staging-app-1
+
+[database]
+staging-app-1
+
+[maildev]
+staging-app-1
+
+[backup]
+staging-app-1

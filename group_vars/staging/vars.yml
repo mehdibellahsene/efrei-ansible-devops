@@ -1,0 +1,14 @@
+---
+
+# Variables spécifiques à l'environnement staging
+
+app_environment: staging
+app_workers: 2
+
+webserver_app_server_name: "staging.example.com"
+webserver_app_listen_port: 80
+
+# Backups quotidiens à 02h30 UTC
+backup_cron_hour: "2"
+backup_cron_minute: "30"
+backup_keep_last: 5

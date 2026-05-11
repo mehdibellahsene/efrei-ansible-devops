@@ -1,0 +1,18 @@
+##################################################################################################################
+# HOSTS LOCAL — déploiement direct sur la machine où Ansible tourne (WSL Ubuntu)
+# Pas de SSH : ansible_connection=local. Ansible exécute les modules en local.
+##################################################################################################################
+
+[local]
+localhost ansible_connection=local ansible_python_interpreter=/usr/bin/python3
+
+[api]
+localhost
+[nginx]
+localhost
+[database]
+localhost
+[maildev]
+localhost
+[backup]
+localhost

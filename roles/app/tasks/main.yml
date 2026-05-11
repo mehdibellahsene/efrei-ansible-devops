@@ -1,0 +1,87 @@
+---
+
+- name: Ensure application group exists
+  ansible.builtin.group:
+    name: "{{ app_group }}"
+    system: true
+    state: present
+
+- name: Ensure application user exists
+  ansible.builtin.user:
+    name: "{{ app_user }}"
+    group: "{{ app_group }}"
+    system: true
+    shell: /usr/sbin/nologin
+    home: "{{ app_install_dir }}"
+    create_home: false
+
+- name: Ensure application directory exists
+  ansible.builtin.file:
+    path: "{{ app_install_dir }}"
+    state: directory
+    owner: "{{ app_user }}"
+    group: "{{ app_group }}"
+    mode: "0755"
+
+- name: Copy application source
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "{{ app_install_dir }}/{{ item }}"
+    owner: "{{ app_user }}"
+    group: "{{ app_group }}"
+    mode: "0644"
+  loop:
+    - app.py
+    - init_db.py
+    - requirements.txt
+  notify: app changed
+
+- name: Create Python virtualenv with project dependencies
+  ansible.builtin.pip:
+    requirements: "{{ app_install_dir }}/requirements.txt"
+    virtualenv: "{{ app_venv_dir }}"
+    virtualenv_command: "python3 -m venv"
+  become_user: "{{ app_user }}"
+  notify: app changed
+
+- name: Render application environment file
+  ansible.builtin.template:
+    src: app.env.j2
+    dest: "{{ app_env_file }}"
+    owner: root
+    group: "{{ app_group }}"
+    mode: "0640"
+  notify: app changed
+
+- name: Render systemd unit
+  ansible.builtin.template:
+    src: app.service.j2
+    dest: "{{ app_systemd_unit }}"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: app changed
+
+- name: Initialize database schema
+  ansible.builtin.command:
+    cmd: "{{ app_venv_dir }}/bin/python {{ app_install_dir }}/init_db.py"
+  environment:
+    DB_HOST: "{{ app_db_host }}"
+    DB_PORT: "{{ app_db_port }}"
+    DB_NAME: "{{ app_db_name }}"
+    DB_USER: "{{ app_db_user }}"
+    DB_PASSWORD: "{{ app_db_password }}"
+  register: app_schema_init
+  changed_when: "'schema ready' in app_schema_init.stdout"
+  # Schema creation is idempotent (CREATE TABLE IF NOT EXISTS) but command
+  # module always reports changed without changed_when.
+
+- name: Flush handlers to apply config before enabling
+  ansible.builtin.meta: flush_handlers
+
+- name: Ensure application service is started and enabled
+  ansible.builtin.systemd:
+    name: "{{ app_name }}"
+    state: started
+    enabled: true
+    daemon_reload: true

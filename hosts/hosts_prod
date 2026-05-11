@@ -1,0 +1,23 @@
+##################################################################################################################
+# HOSTS Production
+##################################################################################################################
+
+[production:children]
+api
+nginx
+database
+backup
+
+[api]
+prod-app-1
+
+[nginx]
+prod-app-1
+
+[database]
+prod-db-1
+
+[backup]
+prod-db-1
+
+# Pas de Maildev en production : on utilise Postfix / un MTA réel.

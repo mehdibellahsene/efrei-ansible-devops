@@ -1,0 +1,22 @@
+---
+
+app_name: efrei-devops-tp2
+app_user: appuser
+app_group: appuser
+
+app_install_dir: "/opt/{{ app_name }}"
+app_venv_dir: "{{ app_install_dir }}/venv"
+app_env_file: "/etc/{{ app_name }}.env"
+app_systemd_unit: "/etc/systemd/system/{{ app_name }}.service"
+
+app_listen_host: "127.0.0.1"
+app_listen_port: 8000
+app_workers: 2
+
+app_environment: dev
+
+app_db_host: "127.0.0.1"
+app_db_port: 5432
+app_db_name: appdb
+app_db_user: appuser
+app_db_password: "changeme"

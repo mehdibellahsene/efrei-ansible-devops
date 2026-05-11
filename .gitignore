@@ -1,5 +1,11 @@
 roles/*
 !roles/requirements.yml
+!roles/runtime/
+!roles/app/
+!roles/webserver/
+!roles/database/
+!roles/maildev/
+!roles/backup/
 .vagrant
 *.retry
 .virtualenv
@@ -8,4 +14,7 @@ roles/*
 *.iml
 *.iws
 *vault_pass*.txt
+.vault_pass
 .ansible
+.claude
+collections/ansible_collections/

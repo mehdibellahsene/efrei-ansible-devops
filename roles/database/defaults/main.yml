@@ -1,0 +1,7 @@
+---
+
+database_name: appdb
+database_user: appuser
+database_password: "changeme"
+database_listen_addresses: "127.0.0.1"
+database_port: 5432

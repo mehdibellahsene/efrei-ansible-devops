@@ -1,0 +1,15 @@
+---
+
+maildev_user: maildev
+maildev_group: maildev
+maildev_install_dir: /opt/maildev
+maildev_smtp_port: 1025
+maildev_web_port: 1080
+maildev_web_listen: "127.0.0.1"
+maildev_nodejs_packages:
+  - nodejs
+  - npm
+maildev_systemd_unit: /etc/systemd/system/maildev.service
+maildev_nginx_vhost_path: /etc/nginx/conf.d/maildev.conf
+maildev_nginx_listen_port: 8081
+maildev_nginx_server_name: maildev.local

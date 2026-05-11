@@ -1,0 +1,23 @@
+{{ ansible_managed | comment }}
+[Unit]
+Description={{ app_name }} Flask API
+After=network.target postgresql.service
+Wants=postgresql.service
+
+[Service]
+Type=simple
+User={{ app_user }}
+Group={{ app_group }}
+WorkingDirectory={{ app_install_dir }}
+EnvironmentFile={{ app_env_file }}
+ExecStart={{ app_venv_dir }}/bin/gunicorn \
+  --workers {{ app_workers }} \
+  --bind {{ app_listen_host }}:{{ app_listen_port }} \
+  --access-logfile - \
+  --error-logfile - \
+  app:app
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

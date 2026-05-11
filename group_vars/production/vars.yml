@@ -1,0 +1,18 @@
+---
+
+# Variables spécifiques à l'environnement production
+
+app_environment: production
+app_workers: 4
+
+# En production l'app et la BDD sont sur des hôtes différents
+app_db_host: "prod-db-1"
+database_listen_addresses: "0.0.0.0"
+
+webserver_app_server_name: "app.example.com"
+webserver_app_listen_port: 80
+
+# Backups deux fois par jour
+backup_cron_hour: "1,13"
+backup_cron_minute: "0"
+backup_keep_last: 14
